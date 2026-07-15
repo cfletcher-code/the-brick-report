@@ -1,0 +1,17 @@
+.env
+__pycache__/
+*.pyc
+.superpowers/
+data/raw/
+data/staged/
+lego.duckdb
+site/_check.js
+downloads_schema.png
+colors.csv
+inventories.csv
+inventory_parts.csv
+inventory_sets.csv
+part_categories.csv
+parts.csv
+sets.csv
+themes.csv

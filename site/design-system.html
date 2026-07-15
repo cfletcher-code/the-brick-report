@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Brick Report — Design System</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@600;800;900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* ============ TOKENS ============ */
+:root{
+  /* surfaces */
+  --paper:#FAF7F0; --white:#FFFFFF; --grid-line:#EEE9DD;
+  /* ink */
+  --ink:#1A1A18; --ink-2:#6B6B64; --ink-3:#9B9B93;
+  /* brand (UI only) */
+  --brand-red:#D01012; --brand-yellow:#FFCF00; --brand-blue:#0055BF; --brand-green:#237841;
+  /* data series (validated, fixed order) */
+  --s1:#0055BF; --s2:#C4281C; --s3:#A98600; --s4:#237841;
+  --delta-up:#237841; --delta-down:#C4281C;
+  /* shape */
+  --r:8px; --keyline:2.5px solid var(--ink);
+  /* type */
+  --display:'Poppins',sans-serif; --body:'Inter',system-ui,sans-serif;
+  /* motion */
+  --pop:cubic-bezier(.34,1.56,.64,1); --t-fast:200ms; --t-build:250ms;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--white);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.55;-webkit-font-smoothing:antialiased}
+.band{padding:56px clamp(20px,6vw,80px)}
+.band.paper{background:var(--paper);
+  background-image:radial-gradient(circle at 7px 7px, rgba(26,26,24,.05) 2.4px, transparent 2.9px);
+  background-size:28px 28px}
+/* brick divider between bands */
+.brick-divider{display:flex;gap:4px;padding:0 clamp(20px,6vw,80px);transform:translateY(-9px);height:0}
+.brick-divider i{width:56px;height:18px;border-radius:3px;position:relative}
+.brick-divider i::before,.brick-divider i::after{content:'';position:absolute;top:-5px;width:12px;height:5px;border-radius:2.5px 2.5px 0 0;background:inherit}
+.brick-divider i::before{left:8px}.brick-divider i::after{right:8px}
+.brick-divider i:nth-child(1){background:var(--brand-red)}
+.brick-divider i:nth-child(2){background:var(--brand-yellow)}
+.brick-divider i:nth-child(3){background:var(--brand-blue)}
+.spec-label{font-family:var(--body);font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--brand-red);margin-bottom:18px}
+h1,h2,h3{font-family:var(--display)}
+.studs{display:inline-flex;gap:7px;vertical-align:middle}
+.stud{width:12px;height:12px;border-radius:50%;}
+.stud.red{background:var(--brand-red)} .stud.yellow{background:var(--brand-yellow)}
+.stud.blue{background:var(--brand-blue)} .stud.green{background:var(--brand-green)}
+@keyframes popIn{from{transform:scale(0)}to{transform:scale(1)}}
+.studs .stud{animation:popIn .35s var(--pop) backwards}
+.studs .stud:nth-child(2){animation-delay:.08s}.studs .stud:nth-child(3){animation-delay:.16s}.studs .stud:nth-child(4){animation-delay:.24s}
+
+/* ============ 1 MASTHEAD ============ */
+.masthead{border-bottom:var(--keyline);}
+.masthead .kicker{font-size:12px;font-weight:700;letter-spacing:.18em;color:var(--brand-red);text-transform:uppercase}
+.masthead h1{font-size:clamp(42px,7vw,84px);font-weight:900;letter-spacing:-.03em;line-height:1.02;margin:10px 0 14px}
+.masthead .dek{font-size:17px;color:var(--ink-2);max-width:560px}
+.masthead .date{font-size:12px;color:var(--ink-3);margin-top:16px;font-weight:600}
+
+/* ============ 2 HERO STAT BAND ============ */
+.hero-band{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px}
+.hero-stat{background:var(--white);border:var(--keyline);border-radius:var(--r);padding:22px 22px 18px;position:relative}
+.hero-stat .hlabel{font-size:12px;font-weight:600;color:var(--ink-2);margin-bottom:6px}
+.hero-stat .hval{font-family:var(--display);font-weight:800;font-size:clamp(30px,3.4vw,44px);letter-spacing:-.02em;line-height:1}
+.hero-stat .hval .sweep{background:linear-gradient(transparent 55%,var(--brand-yellow) 55%,var(--brand-yellow) 92%,transparent 92%)}
+.hero-stat .hsub{font-size:12px;color:var(--ink-3);margin-top:8px}
+.hero-stat .corner-studs{position:absolute;top:10px;right:12px;display:flex;gap:4px;opacity:0;transition:opacity var(--t-fast)}
+.hero-stat:hover .corner-studs{opacity:1}
+.corner-studs i{width:7px;height:7px;border-radius:50%;background:var(--brand-yellow);display:block}
+
+/* ============ 3 SECTION HEADER ============ */
+.sec-head{display:flex;align-items:flex-start;gap:26px}
+.sec-num{font-family:var(--display);font-weight:900;font-size:clamp(64px,9vw,110px);line-height:.9;color:var(--brand-red);letter-spacing:-.04em}
+.sec-head.blue .sec-num{color:var(--brand-blue)} .sec-head.green .sec-num{color:var(--brand-green)}
+.sec-title{font-family:var(--display);font-weight:800;font-size:clamp(24px,3.2vw,36px);letter-spacing:-.02em;line-height:1.15;margin:6px 0 6px}
+.sec-dek{color:var(--ink-2);font-size:15px;max-width:520px}
+
+/* ============ 4 CHART FRAME ============ */
+.chart-card{background:var(--white);border:var(--keyline);border-radius:var(--r);padding:24px 26px 18px;max-width:760px}
+.chart-card .ctitle{font-family:var(--display);font-weight:800;font-size:21px;letter-spacing:-.015em}
+.chart-card .csub{font-size:13px;color:var(--ink-2);margin:3px 0 14px}
+.legend{display:flex;gap:18px;margin-bottom:10px;flex-wrap:wrap}
+.legend .key{display:flex;align-items:center;gap:7px;font-size:12.5px;font-weight:600;color:var(--ink-2)}
+.legend .key .swatch-line{width:16px;height:2.5px;border-radius:2px}
+.csource{font-size:11px;color:var(--ink-3);margin-top:12px;border-top:1px solid var(--grid-line);padding-top:9px}
+.tooltip-demo{position:absolute;background:var(--paper);border:2px solid var(--ink);border-radius:6px;padding:9px 12px;font-size:12px;box-shadow:3px 3px 0 rgba(26,26,24,.12)}
+.tooltip-demo .tt-date{font-weight:700;font-size:11px;color:var(--ink-2);margin-bottom:4px}
+.tooltip-demo .tt-row{display:flex;align-items:center;gap:6px}
+.tooltip-demo .tt-row b{font-weight:700}
+.tt-key{display:inline-block;width:10px;height:2.5px;border-radius:2px}
+
+/* ============ 5 KPI STORY BRICK ============ */
+.kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px;max-width:760px}
+.kpi{background:var(--white);border:var(--keyline);border-radius:var(--r);padding:14px 18px 16px;position:relative}
+.kpi .brick-studs{display:flex;gap:8px;margin-bottom:10px}
+.kpi .brick-studs i{width:11px;height:11px;border-radius:50%;background:var(--paper);border:2px solid var(--ink);transition:background var(--t-fast)}
+.kpi:hover .brick-studs i{background:var(--brand-yellow)}
+.kpi .klabel{font-size:12px;font-weight:600;color:var(--ink-2)}
+.kpi .kval{font-family:var(--display);font-weight:800;font-size:30px;letter-spacing:-.02em;margin:2px 0}
+.kpi .kstory{font-size:12.5px;color:var(--ink-2);margin-top:8px;padding-top:8px;border-top:1px solid var(--grid-line);line-height:1.4}
+.kpi .kstory b{color:var(--ink)}
+.delta{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:700;padding:2px 8px;border-radius:20px}
+.delta.up{color:var(--delta-up);background:#23784114}
+.delta.down{color:var(--delta-down);background:#C4281C12}
+
+/* ============ 6 SO-WHAT CALLOUT ============ */
+.sowhat{background:var(--brand-yellow);border:var(--keyline);border-radius:var(--r);padding:20px 24px;max-width:640px;box-shadow:4px 4px 0 var(--ink)}
+.sowhat .sw-tag{font-family:var(--display);font-weight:900;font-size:13px;letter-spacing:.1em;text-transform:uppercase;margin-bottom:6px}
+.sowhat p{font-size:15.5px;font-weight:500;line-height:1.5}
+
+/* ============ 7 EVENT PILL ============ */
+.event-pill{display:inline-flex;align-items:center;gap:7px;background:var(--white);border:2px solid var(--ink);border-radius:20px;padding:4px 12px 4px 8px;font-size:12px;font-weight:600}
+.event-pill .dot{width:8px;height:8px;border-radius:50%;background:var(--brand-red)}
+
+/* ============ 8 MARKET CHIPS ============ */
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{font-family:var(--body);font-size:13px;font-weight:700;padding:7px 16px;border:2px solid var(--ink);border-radius:22px;background:var(--white);cursor:pointer;transition:all var(--t-fast)}
+.chip:hover{transform:translateY(-2px);box-shadow:2px 3px 0 rgba(26,26,24,.25)}
+.chip.on{background:var(--ink);color:var(--white)}
+
+/* ============ 9 LEAGUE TABLE ============ */
+.league{max-width:640px;border:var(--keyline);border-radius:var(--r);overflow:hidden;background:var(--white)}
+.lrow{display:grid;grid-template-columns:44px 130px 1fr 96px;align-items:center;padding:12px 18px;border-bottom:1px solid var(--grid-line);gap:12px}
+.lrow:last-child{border-bottom:none}
+.lrow .rank{font-family:var(--display);font-weight:900;font-size:20px;color:var(--ink-3)}
+.lrow .lname{font-weight:700;font-size:15px}
+.lrow .lmom{text-align:right;font-weight:800;font-size:15px;font-variant-numeric:tabular-nums}
+.lmom.up{color:var(--delta-up)} .lmom.down{color:var(--delta-down)}
+/* volume bar (magnitude, shared scale) + momentum chip (rate) */
+.vol-track{position:relative;height:16px;background:var(--paper);border-radius:4px}
+.vol-bar{position:absolute;left:0;top:2px;bottom:2px;border-radius:3px;background:var(--s1);min-width:3px}
+.lhead{padding-bottom:4px !important;border-bottom:2px solid var(--ink) !important}
+.watch{font-size:10px;font-weight:800;color:var(--brand-red);letter-spacing:.05em;text-transform:uppercase;margin-left:6px;white-space:nowrap}
+
+/* ============ 12 CAVEATS ============ */
+.method{max-width:640px;background:var(--paper);border:1.5px solid var(--ink-3);border-radius:var(--r);padding:18px 22px;font-size:13px;color:var(--ink-2)}
+.method h4{font-family:var(--display);font-size:13px;font-weight:800;color:var(--ink);letter-spacing:.06em;text-transform:uppercase;margin-bottom:8px}
+.method li{margin-left:18px;margin-bottom:4px}
+
+/* ============ 13 FOOTER ============ */
+.footer-spec{border-top:var(--keyline);padding-top:22px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:14px;font-size:12px;color:var(--ink-3);max-width:760px}
+.footer-spec .fbrick{width:22px;height:12px;border-radius:2px;background:var(--brand-red);position:relative;display:inline-block;vertical-align:middle;cursor:pointer;transition:transform var(--t-fast)}
+.footer-spec .fbrick:hover{transform:rotate(-8deg) scale(1.15)}
+.footer-spec .fbrick::before{content:'';position:absolute;top:-3px;left:3px;width:6px;height:3px;border-radius:2px 2px 0 0;background:inherit}
+.footer-spec .fbrick::after{content:'';position:absolute;top:-3px;right:3px;width:6px;height:3px;border-radius:2px 2px 0 0;background:inherit}
+
+/* ============ 14 LOADER ============ */
+.loader{display:flex;gap:5px;align-items:flex-end;height:40px}
+.loader i{width:26px;height:14px;border-radius:3px;position:relative;animation:stack 1.4s infinite}
+.loader i::before{content:'';position:absolute;top:-4px;left:4px;width:7px;height:4px;border-radius:2px 2px 0 0;background:inherit}
+.loader i::after{content:'';position:absolute;top:-4px;right:4px;width:7px;height:4px;border-radius:2px 2px 0 0;background:inherit}
+.loader i:nth-child(1){background:var(--brand-red)}
+.loader i:nth-child(2){background:var(--brand-yellow);animation-delay:.18s}
+.loader i:nth-child(3){background:var(--brand-blue);animation-delay:.36s}
+.loader i:nth-child(4){background:var(--brand-green);animation-delay:.54s}
+@keyframes stack{0%{transform:translateY(-26px);opacity:0}30%{transform:translateY(0);opacity:1}80%{opacity:1}100%{opacity:0}}
+
+/* token swatches */
+.swatches{display:flex;gap:12px;flex-wrap:wrap}
+.swatch{width:120px;border:var(--keyline);border-radius:var(--r);overflow:hidden;background:var(--white)}
+.swatch .sw-c{height:56px}
+.swatch .sw-t{padding:8px 10px;font-size:11px;font-weight:600}
+.swatch .sw-t small{display:block;color:var(--ink-3);font-weight:500}
+
+/* bar build animation — triggered by .play (IntersectionObserver), not on load */
+@keyframes buildUp{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+.bars-anim rect{transform-origin:bottom;transform:scaleY(0)}
+.bars-anim.play rect{animation:buildUp var(--t-build) var(--pop) backwards;transform:scaleY(1)}
+</style>
+</head>
+<body>
+
+<!-- ============ MASTHEAD ============ -->
+<div class="band masthead">
+  <div class="spec-label">Component 01 · Masthead</div>
+  <div class="kicker">Western Europe · Portfolio Intelligence</div>
+  <h1>The Brick Report</h1>
+  <p class="dek">27,345 sets. 75 years. Six markets. One very patient database — and seven things it wants Western Europe to know.</p>
+  <div style="margin-top:14px" class="studs"><span class="stud red"></span><span class="stud yellow"></span><span class="stud blue"></span><span class="stud green"></span></div>
+  <div class="date">July 2026 · Independent analysis</div>
+</div>
+
+<!-- ============ TOKENS ============ -->
+<div class="band paper">
+  <div class="spec-label">Tokens · Colour</div>
+  <div class="swatches">
+    <div class="swatch"><div class="sw-c" style="background:#D01012"></div><div class="sw-t">Brick Red<small>#D01012 · UI accent</small></div></div>
+    <div class="swatch"><div class="sw-c" style="background:#FFCF00"></div><div class="sw-t">Sunshine<small>#FFCF00 · highlight</small></div></div>
+    <div class="swatch"><div class="sw-c" style="background:#0055BF"></div><div class="sw-t">Series 1<small>#0055BF · data</small></div></div>
+    <div class="swatch"><div class="sw-c" style="background:#C4281C"></div><div class="sw-t">Series 2<small>#C4281C · data</small></div></div>
+    <div class="swatch"><div class="sw-c" style="background:#A98600"></div><div class="sw-t">Series 3<small>#A98600 · data</small></div></div>
+    <div class="swatch"><div class="sw-c" style="background:#237841"></div><div class="sw-t">Series 4<small>#237841 · data</small></div></div>
+    <div class="swatch"><div class="sw-c" style="background:#1A1A18"></div><div class="sw-t">Ink<small>#1A1A18 · keylines</small></div></div>
+    <div class="swatch"><div class="sw-c" style="background:#FAF7F0;border-bottom:1px solid #EEE9DD"></div><div class="sw-t">Paper<small>#FAF7F0 · bands</small></div></div>
+  </div>
+</div>
+
+<!-- ============ HERO STAT BAND ============ -->
+<div class="band">
+  <div class="spec-label">Component 02 · Hero stat band</div>
+  <div class="hero-band">
+    <div class="hero-stat"><div class="corner-studs"><i></i><i></i></div>
+      <div class="hlabel">France demand, YoY</div>
+      <div class="hval"><span class="sweep">+37.5%</span></div>
+      <div class="hsub">fastest of six WE markets</div></div>
+    <div class="hero-stat"><div class="corner-studs"><i></i><i></i></div>
+      <div class="hlabel">Adult sets' value share</div>
+      <div class="hval"><span class="sweep">36%</span></div>
+      <div class="hsub">from 16% of SKUs</div></div>
+    <div class="hero-stat"><div class="corner-studs"><i></i><i></i></div>
+      <div class="hlabel">Real price per piece</div>
+      <div class="hval"><span class="sweep">−40%</span></div>
+      <div class="hsub">since 2010, CPI-adjusted</div></div>
+    <div class="hero-stat"><div class="corner-studs"><i></i><i></i></div>
+      <div class="hlabel">Sets analysed</div>
+      <div class="hval"><span class="sweep">27,345</span></div>
+      <div class="hsub">1949 → 2027</div></div>
+  </div>
+</div>
+
+<div class="brick-divider"><i></i><i></i><i></i></div>
+
+<!-- ============ SECTION HEADER ============ -->
+<div class="band paper">
+  <div class="spec-label">Component 03 · Insight section header</div>
+  <div class="sec-head">
+    <div class="sec-num">01</div>
+    <div>
+      <div class="studs" style="margin-bottom:2px"><span class="stud red"></span><span class="stud yellow"></span><span class="stud blue"></span><span class="stud green"></span></div>
+      <h3 class="sec-title">France is building fastest</h3>
+      <p class="sec-dek">Search demand for LEGO grew in every Western European market last year. One of them lapped the field.</p>
+    </div>
+  </div>
+</div>
+
+<!-- ============ CHART FRAME ============ -->
+<div class="band">
+  <div class="spec-label">Component 04 · Chart frame (with tooltip)</div>
+  <div class="chart-card" style="position:relative">
+    <div class="ctitle">France is building fastest</div>
+    <div class="csub">LEGO search interest, indexed weekly · last 5 years</div>
+    <div class="legend">
+      <span class="key"><span class="swatch-line" style="background:var(--s1)"></span>France</span>
+      <span class="key"><span class="swatch-line" style="background:var(--s2)"></span>UK</span>
+      <span class="key"><span class="swatch-line" style="background:var(--s3)"></span>Germany</span>
+    </div>
+    <svg viewBox="0 0 700 240" style="width:100%;display:block">
+      <line x1="0" y1="200" x2="700" y2="200" stroke="#EEE9DD" stroke-width="1"/>
+      <line x1="0" y1="140" x2="700" y2="140" stroke="#EEE9DD" stroke-width="1"/>
+      <line x1="0" y1="80" x2="700" y2="80" stroke="#EEE9DD" stroke-width="1"/>
+      <line x1="0" y1="20" x2="700" y2="20" stroke="#EEE9DD" stroke-width="1"/>
+      <text x="4" y="196" font-size="10" fill="#9B9B93">25</text>
+      <text x="4" y="136" font-size="10" fill="#9B9B93">50</text>
+      <text x="4" y="76" font-size="10" fill="#9B9B93">75</text>
+      <text x="4" y="16" font-size="10" fill="#9B9B93">100</text>
+      <!-- crosshair -->
+      <line x1="180" y1="10" x2="180" y2="200" stroke="#1A1A18" stroke-width="1" stroke-dasharray="none" opacity=".35"/>
+      <!-- DE -->
+      <path d="M0,178 C60,176 120,180 180,174 S300,168 360,164 S480,158 540,152 S660,148 700,144" fill="none" stroke="#A98600" stroke-width="2" stroke-linecap="round"/>
+      <!-- UK -->
+      <path d="M0,168 C60,166 140,162 200,156 S330,146 400,138 S540,124 620,114 L700,108" fill="none" stroke="#C4281C" stroke-width="2" stroke-linecap="round"/>
+      <!-- FR -->
+      <path d="M0,172 C70,168 150,160 220,148 S360,120 440,96 S580,54 700,34" fill="none" stroke="#0055BF" stroke-width="2" stroke-linecap="round"/>
+      <circle cx="180" cy="155" r="4.5" fill="#0055BF" stroke="#FFFFFF" stroke-width="2"/>
+      <circle cx="180" cy="158" r="4.5" fill="#C4281C" stroke="#FFFFFF" stroke-width="2"/>
+      <circle cx="180" cy="175" r="4.5" fill="#A98600" stroke="#FFFFFF" stroke-width="2"/>
+      <!-- direct end labels -->
+      <text x="660" y="28" font-size="12" font-weight="700" fill="#1A1A18">FR</text>
+      <text x="660" y="102" font-size="12" font-weight="700" fill="#1A1A18">UK</text>
+      <text x="660" y="138" font-size="12" font-weight="700" fill="#1A1A18">DE</text>
+    </svg>
+    <div class="tooltip-demo" style="top:82px;left:31%">
+      <div class="tt-date">Week of 12 Mar 2023</div>
+      <div class="tt-row"><span class="tt-key" style="background:#0055BF"></span><b>24</b>&nbsp;France</div>
+      <div class="tt-row"><span class="tt-key" style="background:#C4281C"></span><b>22</b>&nbsp;UK</div>
+      <div class="tt-row"><span class="tt-key" style="background:#A98600"></span><b>14</b>&nbsp;Germany</div>
+    </div>
+    <div class="csource">Source: Google Trends, weekly, GB·DE·FR — pulled 15 Jul 2026 · indexed to market peak = 100</div>
+  </div>
+</div>
+
+<!-- ============ KPI + DELTA ============ -->
+<div class="band paper">
+  <div class="spec-label">Component 05 · KPI story bricks (hover: studs light up)</div>
+  <div class="kpi-grid">
+    <div class="kpi">
+      <div class="brick-studs"><i></i><i></i><i></i><i></i></div>
+      <div class="klabel">Median UK set price</div>
+      <div class="kval">£44.99</div>
+      <span class="delta up">▲ from £19.99 in 2018</span>
+      <div class="kstory">The ticket doubled — but it's <b>bigger boxes</b>, not dearer bricks.</div>
+    </div>
+    <div class="kpi">
+      <div class="brick-studs"><i></i><i></i><i></i><i></i></div>
+      <div class="klabel">Real price per piece</div>
+      <div class="kval">9.2p</div>
+      <span class="delta down">▼ −52% vs 2010</span>
+      <div class="kstory">A brick has never been <b>cheaper in real terms</b>.</div>
+    </div>
+    <div class="kpi">
+      <div class="brick-studs"><i></i><i></i><i></i><i></i></div>
+      <div class="klabel">Average set size, 2026</div>
+      <div class="kval">648 pcs</div>
+      <span class="delta up">▲ 4.5× vs 1995</span>
+      <div class="kstory">The box grew up <b>with its builders</b>.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ SO WHAT + EVENT PILL ============ -->
+<div class="band">
+  <div class="spec-label">Components 06 + 07 · "So what" callout &amp; event pill</div>
+  <div class="sowhat">
+    <div class="sw-tag">So what</div>
+    <p>Licensed sets discount half as deep as unlicensed (11.5% vs 19.1%). Licensed IP isn't just a demand driver — it's a price-integrity asset, and it should be planned like one.</p>
+  </div>
+  <div style="margin-top:18px;display:flex;gap:10px;flex-wrap:wrap">
+    <span class="event-pill"><span class="dot"></span>Hogwarts Legacy · Feb 2023</span>
+    <span class="event-pill"><span class="dot" style="background:var(--brand-blue)"></span>F1 line launch · Jan 2025</span>
+    <span class="event-pill"><span class="dot" style="background:var(--brand-green)"></span>Botanicals launch · Jan 2021</span>
+  </div>
+</div>
+
+<!-- ============ CHIPS + LEAGUE ============ -->
+<div class="band paper">
+  <div class="spec-label">Components 08 + 09 · Market chips &amp; theme league table</div>
+  <div class="chips" style="margin-bottom:20px">
+    <button class="chip on">All WE</button><button class="chip">UK</button><button class="chip">DE</button>
+    <button class="chip on">FR</button><button class="chip">NL</button><button class="chip">ES</button><button class="chip">IT</button>
+  </div>
+  <div class="league">
+    <div class="lrow lhead">
+      <span></span><span>Theme · France</span><span style="font-size:11px;font-weight:600;color:var(--ink-3)">Demand volume (search index, shared scale)</span><span style="font-size:11px;font-weight:600;color:var(--ink-3);text-align:right">Momentum YoY</span>
+    </div>
+    <div class="lrow">
+      <span class="rank">1</span><span class="lname">Star Wars</span>
+      <span class="vol-track"><span class="vol-bar" style="width:90%"></span></span>
+      <span class="lmom up">▲ +17%</span>
+    </div>
+    <div class="lrow">
+      <span class="rank">2</span><span class="lname">Formula 1 <span class="watch">★ one to watch</span></span>
+      <span class="vol-track"><span class="vol-bar" style="width:62%"></span></span>
+      <span class="lmom up">▲ +69%</span>
+    </div>
+    <div class="lrow">
+      <span class="rank">3</span><span class="lname">Technic</span>
+      <span class="vol-track"><span class="vol-bar" style="width:61%"></span></span>
+      <span class="lmom" style="color:var(--ink-3)">— +3%</span>
+    </div>
+    <div class="lrow">
+      <span class="rank">4</span><span class="lname">Harry Potter</span>
+      <span class="vol-track"><span class="vol-bar" style="width:60%"></span></span>
+      <span class="lmom up">▲ +21%</span>
+    </div>
+    <div class="lrow">
+      <span class="rank">5</span><span class="lname">Botanicals</span>
+      <span class="vol-track"><span class="vol-bar" style="width:3.6%"></span></span>
+      <span class="lmom up">▲ +1,433%</span>
+    </div>
+  </div>
+  <p style="font-size:11px;color:var(--ink-3);margin-top:8px">Bar = how big the theme is (avg search index, last 52w, shared scale). Chip = how fast it's moving. F1 is the story: the only theme that is both big <em>and</em> accelerating. Botanicals grows +1,433% — from almost nothing.</p>
+</div>
+
+<!-- ============ BAR BUILD (motion spec) ============ -->
+<div class="band">
+  <div class="spec-label">Motion · bars assemble when scrolled into view (250ms, staggered, once)</div>
+  <div class="chart-card">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start">
+      <div>
+        <div class="ctitle">The adult shelf arrived fast</div>
+        <div class="csub">Share of assortment value from 18+ sets</div>
+      </div>
+      <button class="chip" id="replay" style="font-size:11px;padding:5px 12px">⟲ replay build</button>
+    </div>
+    <svg viewBox="0 0 560 200" style="width:100%;max-width:560px;display:block" class="bars-anim" id="adultbars">
+      <line x1="20" y1="170" x2="540" y2="170" stroke="#EEE9DD" stroke-width="1"/>
+      <line x1="20" y1="66"  x2="540" y2="66"  stroke="#EEE9DD" stroke-width="1"/>
+      <text x="16" y="70" font-size="10" fill="#9B9B93" text-anchor="end">40%</text>
+      <rect x="48"  y="115" width="24" height="55"  fill="#0055BF" style="animation-delay:.00s"/>
+      <rect x="116" y="80"  width="24" height="90"  fill="#0055BF" style="animation-delay:.08s"/>
+      <rect x="184" y="70"  width="24" height="100" fill="#0055BF" style="animation-delay:.16s"/>
+      <rect x="252" y="79"  width="24" height="91"  fill="#0055BF" style="animation-delay:.24s"/>
+      <rect x="320" y="82"  width="24" height="88"  fill="#0055BF" style="animation-delay:.32s"/>
+      <rect x="388" y="66"  width="24" height="104" fill="#0055BF" style="animation-delay:.40s"/>
+      <rect x="456" y="78"  width="24" height="92"  fill="#C4281C" style="animation-delay:.48s"/>
+      <text x="60"  y="188" font-size="11" fill="#6B6B64" text-anchor="middle">2020</text>
+      <text x="196" y="188" font-size="11" fill="#6B6B64" text-anchor="middle">2022</text>
+      <text x="332" y="188" font-size="11" fill="#6B6B64" text-anchor="middle">2024</text>
+      <text x="468" y="188" font-size="11" fill="#6B6B64" text-anchor="middle">2026</text>
+      <text x="60"  y="108" font-size="12" font-weight="700" fill="#1A1A18" text-anchor="middle">21%</text>
+      <text x="468" y="71"  font-size="12" font-weight="700" fill="#1A1A18" text-anchor="middle">36%</text>
+    </svg>
+    <div class="csource">Source: Brickset RRP × Rebrickable catalog · UK RRP-weighted</div>
+  </div>
+</div>
+
+<div class="brick-divider"><i></i><i></i><i></i></div>
+
+<!-- ============ CAVEATS + FOOTER + LOADER ============ -->
+<div class="band paper">
+  <div class="spec-label">Components 12–14 · Method block, footer, loader</div>
+  <div class="method">
+    <h4>Method &amp; honesty notes</h4>
+    <ul>
+      <li>Search interest is a demand proxy, not sell-out data.</li>
+      <li>Promo depth panel is Polish retail — used as a WE behaviour proxy, labelled as such.</li>
+      <li>All transforms are SQL (DuckDB) over five public sources — repo linked below.</li>
+    </ul>
+  </div>
+  <div class="footer-spec" style="margin-top:26px">
+    <span>Sources: Rebrickable · Brickset · Google Trends · ONS · ECB · CC-BY price panel (DOI 10.34808/s25h-sx91)</span>
+    <span>Built brick by brick with SQL &nbsp;<span class="fbrick" title="You found the easter egg brick."></span></span>
+    <span>Independent analysis. Not affiliated with or endorsed by the LEGO Group.</span>
+  </div>
+  <div style="margin-top:26px">
+    <div class="loader"><i></i><i></i><i></i><i></i></div>
+  </div>
+</div>
+
+<script>
+  const bars = document.getElementById('adultbars');
+  new IntersectionObserver((entries) => {
+    entries.forEach(e => { if (e.isIntersecting) { bars.classList.add('play'); } });
+  }, { threshold: 0.4 }).observe(bars);
+  document.getElementById('replay').addEventListener('click', () => {
+    bars.classList.remove('play');
+    void bars.getBoundingClientRect(); // force reflow so the animation restarts
+    bars.classList.add('play');
+  });
+</script>
+</body>
+</html>

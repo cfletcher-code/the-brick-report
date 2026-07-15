@@ -1,0 +1,829 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Brick Report | Western Europe Portfolio Intelligence</title>
+<meta name="description" content="An independent commercial analysis of the LEGO product portfolio across Western Europe: demand, pricing, promotions and portfolio health, built from five public data sources with SQL.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@600;800;900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#FAF7F0; --white:#FFFFFF; --grid-line:#EEE9DD;
+  --ink:#1A1A18; --ink-2:#6B6B64; --ink-3:#9B9B93;
+  --brand-red:#D01012; --brand-yellow:#FFCF00; --brand-blue:#0055BF; --brand-green:#237841;
+  --s1:#0055BF; --s2:#C4281C; --s3:#A98600; --s4:#237841;
+  --delta-up:#237841; --delta-down:#C4281C;
+  --r:8px; --keyline:2.5px solid var(--ink);
+  --display:'Poppins',sans-serif; --body:'Inter',system-ui,sans-serif;
+  --pop:cubic-bezier(.34,1.56,.64,1); --t-fast:200ms; --t-build:250ms;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--white);color:var(--ink);font-family:var(--body);font-size:15.5px;line-height:1.55;-webkit-font-smoothing:antialiased}
+.band{padding:64px clamp(20px,6vw,90px)}
+.band.paper{background:var(--paper);
+  background-image:radial-gradient(circle at 7px 7px, rgba(26,26,24,.05) 2.4px, transparent 2.9px);
+  background-size:28px 28px}
+.brick-divider{display:flex;gap:4px;padding:0 clamp(20px,6vw,90px);transform:translateY(-9px);height:0;position:relative;z-index:2}
+.brick-divider i{width:56px;height:18px;border-radius:3px;position:relative}
+.brick-divider i::before,.brick-divider i::after{content:'';position:absolute;top:-5px;width:12px;height:5px;border-radius:2.5px 2.5px 0 0;background:inherit}
+.brick-divider i::before{left:8px}.brick-divider i::after{right:8px}
+.brick-divider i:nth-child(1){background:var(--brand-red)}
+.brick-divider i:nth-child(2){background:var(--brand-yellow)}
+.brick-divider i:nth-child(3){background:var(--brand-blue)}
+h1,h2,h3{font-family:var(--display)}
+.studs{display:inline-flex;gap:7px;vertical-align:middle}
+.stud{width:12px;height:12px;border-radius:50%}
+.stud.red{background:var(--brand-red)}.stud.yellow{background:var(--brand-yellow)}
+.stud.blue{background:var(--brand-blue)}.stud.green{background:var(--brand-green)}
+@keyframes popIn{from{transform:scale(0)}to{transform:scale(1)}}
+.reveal .studs .stud{animation:popIn .35s var(--pop) backwards}
+.reveal .studs .stud:nth-child(2){animation-delay:.08s}.reveal .studs .stud:nth-child(3){animation-delay:.16s}.reveal .studs .stud:nth-child(4){animation-delay:.24s}
+
+/* masthead */
+.masthead{border-bottom:var(--keyline)}
+.masthead .kicker{font-size:12.5px;font-weight:700;letter-spacing:.18em;color:var(--brand-red);text-transform:uppercase}
+.masthead h1{font-size:clamp(46px,7.5vw,96px);font-weight:900;letter-spacing:-.03em;line-height:1.0;margin:12px 0 16px}
+.masthead .dek{font-size:18px;color:var(--ink-2);max-width:620px}
+.masthead .date{font-size:12.5px;color:var(--ink-3);margin-top:18px;font-weight:600}
+
+/* hero band */
+.hero-band{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px}
+.hero-stat{background:var(--white);border:var(--keyline);border-radius:var(--r);padding:24px 24px 20px;position:relative}
+.hero-stat .hlabel{font-size:12.5px;font-weight:600;color:var(--ink-2);margin-bottom:6px}
+.hero-stat .hval{font-family:var(--display);font-weight:800;font-size:clamp(32px,3.6vw,48px);letter-spacing:-.02em;line-height:1}
+.hero-stat .hval .sweep{background:linear-gradient(transparent 55%,var(--brand-yellow) 55%,var(--brand-yellow) 92%,transparent 92%)}
+.hero-stat .hsub{font-size:12.5px;color:var(--ink-3);margin-top:9px}
+.hero-stat .corner-studs{position:absolute;top:11px;right:13px;display:flex;gap:4px;opacity:0;transition:opacity var(--t-fast)}
+.hero-stat:hover .corner-studs{opacity:1}
+.corner-studs i{width:7px;height:7px;border-radius:50%;background:var(--brand-yellow);display:block}
+
+/* exec summary */
+.exec{max-width:860px}
+.exec-call{display:flex;gap:18px;padding:16px 0;border-bottom:1px solid var(--grid-line);align-items:baseline}
+.exec-call:last-child{border-bottom:none}
+.exec-call .n{font-family:var(--display);font-weight:900;font-size:22px;color:var(--brand-red);min-width:34px}
+.exec-call p{font-size:16px}
+.exec-call b{font-weight:700}
+
+/* sections */
+.sec-head{display:flex;align-items:flex-start;gap:28px;margin-bottom:34px}
+.sec-num{font-family:var(--display);font-weight:900;font-size:clamp(64px,9vw,112px);line-height:.9;letter-spacing:-.04em}
+.c-red{color:var(--brand-red)}.c-blue{color:var(--brand-blue)}.c-green{color:var(--brand-green)}.c-yellow{color:#C99A00}
+.sec-title{font-family:var(--display);font-weight:800;font-size:clamp(26px,3.4vw,40px);letter-spacing:-.02em;line-height:1.12;margin:6px 0 8px}
+.sec-dek{color:var(--ink-2);font-size:16px;max-width:560px}
+
+/* chart card */
+.chart-card{background:var(--white);border:var(--keyline);border-radius:var(--r);padding:26px 28px 18px;position:relative}
+.chart-card .ctitle{font-family:var(--display);font-weight:800;font-size:22px;letter-spacing:-.015em}
+.chart-card .csub{font-size:13.5px;color:var(--ink-2);margin:4px 0 16px}
+.legend{display:flex;gap:18px;margin-bottom:12px;flex-wrap:wrap}
+.legend .key{display:flex;align-items:center;gap:7px;font-size:13px;font-weight:600;color:var(--ink-2)}
+.legend .key .swatch-line{width:16px;height:2.5px;border-radius:2px}
+.csource{font-size:11.5px;color:var(--ink-3);margin-top:14px;border-top:1px solid var(--grid-line);padding-top:10px}
+.grid-2{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:18px}
+
+/* small multiples */
+.sm-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}
+.sm{border:1.5px solid var(--grid-line);border-radius:6px;padding:12px 14px 8px;position:relative}
+.sm .sm-name{font-weight:700;font-size:14px;display:flex;justify-content:space-between;align-items:center}
+.sm .sm-yoy{font-size:12px;font-weight:800}
+.sm-yoy.up{color:var(--delta-up)}
+
+/* so-what */
+.sowhat{background:var(--brand-yellow);border:var(--keyline);border-radius:var(--r);padding:22px 26px;max-width:720px;box-shadow:4px 4px 0 var(--ink);margin-top:26px}
+.sowhat .sw-tag{font-family:var(--display);font-weight:900;font-size:13px;letter-spacing:.1em;text-transform:uppercase;margin-bottom:6px}
+.sowhat p{font-size:16px;font-weight:500;line-height:1.5}
+
+/* chips */
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
+.chip{font-family:var(--body);font-size:13px;font-weight:700;padding:7px 16px;border:2px solid var(--ink);border-radius:22px;background:var(--white);cursor:pointer;transition:all var(--t-fast)}
+.chip:hover{transform:translateY(-2px);box-shadow:2px 3px 0 rgba(26,26,24,.25)}
+.chip.on{background:var(--ink);color:var(--white)}
+
+/* tooltip */
+.tt{position:fixed;pointer-events:none;background:var(--paper);border:2px solid var(--ink);border-radius:6px;padding:9px 12px;font-size:12.5px;box-shadow:3px 3px 0 rgba(26,26,24,.12);z-index:50;display:none;max-width:260px}
+.tt .tt-h{font-weight:700;font-size:11.5px;color:var(--ink-2);margin-bottom:4px}
+.tt .tt-row{display:flex;align-items:center;gap:6px;white-space:nowrap}
+.tt .tt-row b{font-weight:700}
+.tt-key{display:inline-block;width:10px;height:2.5px;border-radius:2px}
+
+/* stubs */
+.stub{border:2px dashed var(--ink-3);border-radius:var(--r);padding:40px;text-align:center;color:var(--ink-2);font-weight:600}
+.loader{display:inline-flex;gap:5px;align-items:flex-end;height:40px;margin-bottom:10px}
+.loader i{width:26px;height:14px;border-radius:3px;position:relative;animation:stack 1.4s infinite}
+.loader i::before{content:'';position:absolute;top:-4px;left:4px;width:7px;height:4px;border-radius:2px 2px 0 0;background:inherit}
+.loader i::after{content:'';position:absolute;top:-4px;right:4px;width:7px;height:4px;border-radius:2px 2px 0 0;background:inherit}
+.loader i:nth-child(1){background:var(--brand-red)}
+.loader i:nth-child(2){background:var(--brand-yellow);animation-delay:.18s}
+.loader i:nth-child(3){background:var(--brand-blue);animation-delay:.36s}
+.loader i:nth-child(4){background:var(--brand-green);animation-delay:.54s}
+@keyframes stack{0%{transform:translateY(-26px);opacity:0}30%{transform:translateY(0);opacity:1}80%{opacity:1}100%{opacity:0}}
+
+/* footer */
+.footer{border-top:var(--keyline);padding:26px clamp(20px,6vw,90px) 40px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:14px;font-size:12.5px;color:var(--ink-3)}
+.fbrick{width:22px;height:12px;border-radius:2px;background:var(--brand-red);position:relative;display:inline-block;vertical-align:middle;cursor:pointer;transition:transform var(--t-fast)}
+.fbrick:hover{transform:rotate(-8deg) scale(1.15)}
+.fbrick::before{content:'';position:absolute;top:-3px;left:3px;width:6px;height:3px;border-radius:2px 2px 0 0;background:inherit}
+.fbrick::after{content:'';position:absolute;top:-3px;right:3px;width:6px;height:3px;border-radius:2px 2px 0 0;background:inherit}
+
+/* reveal-on-scroll for charts */
+@keyframes buildUp{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+.bars rect.bar{transform-origin:bottom;transform:scaleY(0)}
+.reveal .bars rect.bar{animation:buildUp var(--t-build) var(--pop) backwards;transform:scaleY(1)}
+@keyframes drawIn{from{stroke-dashoffset:var(--len)}to{stroke-dashoffset:0}}
+svg text{font-family:var(--body)}
+</style>
+</head>
+<body>
+
+<div class="tt" id="tt"></div>
+
+<!-- MASTHEAD -->
+<header class="band masthead reveal">
+  <div class="kicker">Western Europe · Portfolio Intelligence · Working Prototype</div>
+  <h1>The Brick Report</h1>
+  <p class="dek">27,345 sets. 77 years. Six markets. One very patient database. And seven things it wants Western Europe to know.</p>
+  <div style="margin-top:16px" class="studs"><span class="stud red"></span><span class="stud yellow"></span><span class="stud blue"></span><span class="stud green"></span></div>
+  <div class="date">July 2026 · Independent analysis, built on public data · <a href="#method" style="color:var(--ink-3)">method &amp; sources</a></div>
+</header>
+
+<!-- HERO BAND -->
+<section class="band">
+  <div class="hero-band">
+    <div class="hero-stat"><div class="corner-studs"><i></i><i></i></div>
+      <div class="hlabel">France search demand, YoY</div><div class="hval"><span class="sweep" data-count="+37.5%">+37.5%</span></div><div class="hsub">search interest, fastest of six WE markets</div></div>
+    <div class="hero-stat"><div class="corner-studs"><i></i><i></i></div>
+      <div class="hlabel">Adult sets' value share</div><div class="hval"><span class="sweep">36%</span></div><div class="hsub">from 16% of SKUs</div></div>
+    <div class="hero-stat"><div class="corner-studs"><i></i><i></i></div>
+      <div class="hlabel">Real price per piece</div><div class="hval"><span class="sweep">−52%</span></div><div class="hsub">since 2010, CPI-adjusted</div></div>
+    <div class="hero-stat"><div class="corner-studs"><i></i><i></i></div>
+      <div class="hlabel">Sets analysed</div><div class="hval"><span class="sweep">27,345</span></div><div class="hsub">1949 → 2027</div></div>
+  </div>
+</section>
+
+<div class="brick-divider"><i></i><i></i><i></i></div>
+
+<!-- EXEC SUMMARY -->
+<section class="band paper">
+  <div class="exec">
+    <h2 class="sec-title" style="margin-bottom:18px">If you read nothing else</h2>
+    <div class="exec-call"><span class="n">01</span><p><b>Back France.</b> Search demand for LEGO is growing at +37.5% a year, three times Germany's pace, and France over-indexes on every growth theme. Search is a leading proxy, not sell-out, so the Monday action is simple: hold it against your sell-out data.</p></div>
+    <div class="exec-call"><span class="n">02</span><p><b>F1 is the rare theme that is both big and accelerating.</b> Botanicals is blooming from a tiny base. Cheer it on, but don't bet the plan on it yet. Technic is softening in five of six markets, including its heartlands, Italy and the Netherlands.</p></div>
+    <div class="exec-call"><span class="n">03</span><p><b>The adult shelf now carries 36% of assortment value</b> on just 16% of SKUs. And the "LEGO is getting expensive" story? It's a size effect, not a price one. The real price of a piece has halved since 2010. Defend it with data.</p></div>
+  </div>
+</section>
+
+<!-- 01 DEMAND -->
+<section class="band" id="s1">
+  <div class="sec-head reveal">
+    <div class="sec-num c-red">01</div>
+    <div>
+      <div class="studs" style="margin-bottom:4px"><span class="stud red"></span><span class="stud yellow"></span><span class="stud blue"></span><span class="stud green"></span></div>
+      <h3 class="sec-title">France is searching fastest</h3>
+      <p class="sec-dek">Search interest in LEGO grew in every Western European market last year. One of them lapped the field. (Search is a demand signal, not a sales number. It leads the till; it doesn't replace it.)</p>
+    </div>
+  </div>
+  <div class="chart-card">
+    <div class="ctitle">Six markets, one direction</div>
+    <div class="csub">LEGO search interest, weekly, 4-week smoothed · five years to July 2026 · each panel indexed to its own peak = 100</div>
+    <div class="sm-grid" id="demand-sm"></div>
+    <div class="csource">Source: Google Trends, pulled 15 Jul 2026 · Momentum = last 52 weeks vs prior 52</div>
+  </div>
+
+  <div class="grid-2" style="margin-top:18px">
+    <div class="chart-card">
+      <div class="ctitle">Momentum is not mass</div>
+      <div class="csub">Search intensity (LEGO's share of each country's searches, world-comparable) vs growth · hover the dots</div>
+      <div id="market-map"></div>
+      <div class="csource">Source: Google Trends world region payload · intensity comparable across countries</div>
+    </div>
+    <div class="chart-card">
+      <div class="ctitle">The world LEGO league</div>
+      <div class="csub">Search intensity by country, world top 12 + Western Europe · Poland is #1 on Earth</div>
+      <div id="country-league"></div>
+      <div class="csource">Source: Google Trends · WE markets highlighted</div>
+    </div>
+  </div>
+
+  <div class="sowhat reveal"><div class="sw-tag">So what</div>
+    <p>Search growth is broad based, but read it against mass. <b>France's search demand grows fastest from the lowest intensity base in the region</b> (world rank 20). If sell-out confirms it, that is headroom, not saturation, and the clearest investment case on this page. The Netherlands is the region's quiet heartland (world #5). And Spain's December search spike is more than twice the size of the UK's. One region, six seasonal playbooks.</p></div>
+</section>
+
+<div class="brick-divider"><i></i><i></i><i></i></div>
+
+<!-- 02 THEMES -->
+<section class="band paper" id="s2">
+  <div class="sec-head reveal">
+    <div class="sec-num c-blue">02</div>
+    <div>
+      <div class="studs" style="margin-bottom:4px"><span class="stud blue"></span><span class="stud red"></span><span class="stud yellow"></span><span class="stud green"></span></div>
+      <h3 class="sec-title">Big and fast beats fast alone</h3>
+      <p class="sec-dek">Growth rates grab headlines. Volume pays salaries. Only one theme has both.</p>
+    </div>
+  </div>
+  <div class="chart-card">
+    <div class="ctitle">The theme map: size vs momentum</div>
+    <div class="csub">Each dot is a theme's search footprint in one market · x = search volume (avg index, last 52w) · y = growth YoY</div>
+    <div class="chips" id="market-chips"></div>
+    <div id="theme-scatter"></div>
+    <div class="csource">Source: Google Trends theme terms, comparable within market · Botanicals sits beyond the y-axis cap, so its true value is labelled</div>
+  </div>
+  <div class="sowhat reveal"><div class="sw-tag">So what</div>
+    <p><b>F1 is the one to watch:</b> in France it has a Technic-sized search audience growing at +69%. Botanicals' +1,433% is real, but it starts from almost nothing. Nurture it; don't bet the plan on it. And Technic is softening in five of six markets, including Italy and the Netherlands, where its audience is biggest.</p></div>
+</section>
+
+<div class="brick-divider"><i></i><i></i><i></i></div>
+
+<!-- 03 ADULT PIVOT -->
+<section class="band" id="s3">
+  <div class="sec-head reveal">
+    <div class="sec-num c-green">03</div>
+    <div>
+      <div class="studs" style="margin-bottom:4px"><span class="stud green"></span><span class="stud blue"></span><span class="stud red"></span><span class="stud yellow"></span></div>
+      <h3 class="sec-title">The shelf grew up</h3>
+      <p class="sec-dek">Adult sets barely existed in 2019. They now carry over a third of the assortment's value.</p>
+    </div>
+  </div>
+  <div class="chart-card">
+    <div class="ctitle">16% of the SKUs, 36% of the value</div>
+    <div class="csub">Share of UK assortment from 18+ sets, by year</div>
+    <div class="legend">
+      <span class="key"><span class="swatch-line" style="background:var(--s1)"></span>Share of assortment value</span>
+      <span class="key"><span class="swatch-line" style="background:var(--s3)"></span>Share of SKUs</span>
+    </div>
+    <div id="adult-chart"></div>
+    <div class="csource">Source: Brickset RRP × catalog · value = RRP-weighted share of building sets</div>
+  </div>
+  <div class="sowhat reveal"><div class="sw-tag">So what</div>
+    <p>Every adult SKU carries around 2.3× its weight in value. This is the portfolio's profit engine, and it was built in just six years. Plan shelf space, gifting media and premium price architecture around it.</p></div>
+</section>
+
+<div class="brick-divider"><i></i><i></i><i></i></div>
+
+<!-- 04 PRICING -->
+<section class="band paper" id="s4">
+  <div class="sec-head reveal">
+    <div class="sec-num c-yellow">04</div>
+    <div>
+      <div class="studs" style="margin-bottom:4px"><span class="stud yellow"></span><span class="stud green"></span><span class="stud blue"></span><span class="stud red"></span></div>
+      <h3 class="sec-title">The 9p brick that never got dearer</h3>
+      <p class="sec-dek">Everyone says LEGO keeps getting more expensive. The price per piece says otherwise.</p>
+    </div>
+  </div>
+  <div class="chart-card">
+    <div class="ctitle">Flat in cash, cheaper in truth</div>
+    <div class="csub">Median UK price per piece, building sets · 2005–2026</div>
+    <div class="legend">
+      <span class="key"><span class="swatch-line" style="background:var(--s1)"></span>Real terms (today's money)</span>
+      <span class="key"><span class="swatch-line" style="background:var(--s3)"></span>Nominal</span>
+    </div>
+    <div id="ppp-chart"></div>
+    <div class="csource">Source: Brickset UK RRP · deflated with ONS CPI (D7BT), rebased to Jun 2026</div>
+  </div>
+  <div class="sowhat reveal"><div class="sw-tag">So what</div>
+    <p>The median set price doubled, from £20 to £45. But that is <b>bigger boxes, not dearer bricks</b>: the real price of a piece has halved since 2010. A ready-made value story for retailer and press conversations.</p></div>
+</section>
+
+<div class="brick-divider"><i></i><i></i><i></i></div>
+
+<!-- 05 PROMOTIONS -->
+<section class="band" id="s5">
+  <div class="sec-head reveal">
+    <div class="sec-num c-red">05</div>
+    <div>
+      <div class="studs" style="margin-bottom:4px"><span class="stud red"></span><span class="stud blue"></span><span class="stud green"></span><span class="stud yellow"></span></div>
+      <h3 class="sec-title">Discounts before the feast, discipline during it</h3>
+      <p class="sec-dek">Retail cuts deepest in autumn, then holds the line right when demand peaks.</p>
+    </div>
+  </div>
+  <div class="grid-2">
+    <div class="chart-card">
+      <div class="ctitle">The promo calendar has a shape</div>
+      <div class="csub">Average street-price discount vs RRP, by calendar month · 2018–2023 panel</div>
+      <div id="promo-cal"></div>
+      <div class="csource">Source: CC-BY retail price panel (~35K monthly observations) · Polish retail, used as a WE behaviour proxy</div>
+    </div>
+    <div class="chart-card">
+      <div class="ctitle">Licensed IP holds its price</div>
+      <div class="csub">Average discount depth by portfolio type</div>
+      <div id="promo-lic"></div>
+      <div class="csource">Source: same panel · licensed = Star Wars, Harry Potter, Marvel, etc.</div>
+    </div>
+  </div>
+  <div class="sowhat reveal"><div class="sw-tag">So what</div>
+    <p>December's shallow discounts are margin discipline at peak demand. Protect them. Licensed sets are discounted <b>around eight points shallower</b> than unlicensed (11.5% vs 19.1%): licensed IP is a price-integrity asset. Weight the promo calendar accordingly, theme by theme.</p></div>
+</section>
+
+<div class="brick-divider"><i></i><i></i><i></i></div>
+
+<!-- 06 COMPLEXITY -->
+<section class="band paper" id="s6">
+  <div class="sec-head reveal">
+    <div class="sec-num c-blue">06</div>
+    <div>
+      <div class="studs" style="margin-bottom:4px"><span class="stud blue"></span><span class="stud yellow"></span><span class="stud red"></span><span class="stud green"></span></div>
+      <h3 class="sec-title">The 2004 lesson, quietly unlearned</h3>
+      <p class="sec-dek">The famous turnaround cut the colour palette nearly in half. The metric it fixed has doubled past its crisis peak.</p>
+    </div>
+  </div>
+  <div class="grid-2">
+    <div class="chart-card">
+      <div class="ctitle">Colours: the discipline held</div>
+      <div class="csub">Unique colours in production per year</div>
+      <div id="colors-chart"></div>
+      <div class="csource">Source: Rebrickable inventories, 1.5M part rows</div>
+    </div>
+    <div class="chart-card">
+      <div class="ctitle">Elements: the creep came back</div>
+      <div class="csub">Unique elements (part × colour) per year</div>
+      <div id="elements-chart"></div>
+      <div class="csource">Source: Rebrickable inventories · 2004 crisis peak marked</div>
+    </div>
+  </div>
+  <div class="sowhat reveal"><div class="sw-tag">So what</div>
+    <p>Colour discipline held: from 113 colours at the crisis peak to around 75 today. But unique elements reached <b>14,765 in 2025, more than double the 2004 peak</b>, driven by licensing and ever-bigger sets. Every element is a mould, a bin and a forecast line. Worth a supply-chain lens before it becomes a margin story.</p></div>
+</section>
+
+<div class="brick-divider"><i></i><i></i><i></i></div>
+
+<!-- 07 AFTERMARKET -->
+<section class="band" id="s7">
+  <div class="sec-head reveal">
+    <div class="sec-num c-green">07</div>
+    <div>
+      <div class="studs" style="margin-bottom:4px"><span class="stud green"></span><span class="stud red"></span><span class="stud yellow"></span><span class="stud blue"></span></div>
+      <h3 class="sec-title">Demand doesn't stop at retirement</h3>
+      <p class="sec-dek">When sets leave the shelf, their prices tell you which franchises ran hotter than supply.</p>
+    </div>
+  </div>
+  <div class="grid-2">
+    <div class="chart-card">
+      <div class="ctitle">Retired licensed sets go for 2.5×</div>
+      <div class="csub">Median peak price premium after retirement, by portfolio type</div>
+      <div id="aftermarket-chart"></div>
+      <div class="csource">Source: CC-BY panel, 3,447 retired sets · premium = peak street price ÷ RRP</div>
+    </div>
+    <div class="chart-card">
+      <div class="ctitle">Where wanting outruns owning</div>
+      <div class="csub">Want-to-own ratio by theme (community panel): a signal of unmet demand</div>
+      <div id="engagement-chart"></div>
+      <div class="csource">Source: CC-BY panel community counts · themes with 20+ sets</div>
+    </div>
+  </div>
+  <div class="sowhat reveal"><div class="sw-tag">So what</div>
+    <p>The retirement calendar is a demand lever: licensed scarcity premiums (2.5×) reveal franchise heat that sell-in never captures. And the want-vs-own leaders (Education, Trains, big display models) are quiet signals of demand the current assortment isn't converting.</p></div>
+</section>
+
+<div class="brick-divider"><i></i><i></i><i></i></div>
+
+<!-- EXPLORER -->
+<section class="band paper" id="explorer">
+  <div class="sec-head reveal">
+    <div class="sec-num" style="color:var(--ink)">🔍</div>
+    <div>
+      <div class="studs" style="margin-bottom:4px"><span class="stud red"></span><span class="stud yellow"></span><span class="stud blue"></span><span class="stud green"></span></div>
+      <h3 class="sec-title">Explore the shelf yourself</h3>
+      <p class="sec-dek">Every building set with a UK price. All 6,912 of them. Price against piece count; the diagonal lines are constant price per piece.</p>
+    </div>
+  </div>
+  <div class="chart-card">
+    <div class="chips" id="explorer-chips"></div>
+    <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:10px">
+      <input id="explorer-search" placeholder="Search a set name… (try 'Millennium Falcon')" style="flex:1;min-width:220px;font-family:var(--body);font-size:13.5px;padding:9px 14px;border:2px solid var(--ink);border-radius:22px;background:var(--white)">
+      <span id="explorer-readout" style="font-size:13px;font-weight:700;color:var(--ink-2)"></span>
+    </div>
+    <div style="position:relative">
+      <canvas id="explorer-canvas" style="width:100%;display:block;border:1.5px solid var(--grid-line);border-radius:6px"></canvas>
+    </div>
+    <div class="legend" style="margin-top:10px">
+      <span class="key"><span style="width:10px;height:10px;border-radius:50%;background:var(--s1);display:inline-block"></span>Standard</span>
+      <span class="key"><span style="width:10px;height:10px;border-radius:50%;background:var(--s2);display:inline-block"></span>18+ adult set</span>
+    </div>
+    <div class="csource">Source: Brickset UK RRP × Rebrickable · log–log scale · hover any dot; diagonals mark 5p / 10p / 25p per piece</div>
+  </div>
+</section>
+
+<!-- METHOD -->
+<section class="band paper" id="method">
+  <div style="max-width:720px">
+    <h3 class="sec-title" style="font-size:24px">Method &amp; honesty notes</h3>
+    <ul style="margin:14px 0 0 20px;color:var(--ink-2);font-size:14px">
+      <li>Five public sources: Rebrickable catalog (27,345 sets), Brickset API (23,243 sets, of which 9,074 carry a UK RRP), a CC-BY academic price panel (615,864 set-months), Google Trends (6 markets), ONS/ECB macro series.</li>
+      <li>All transforms are SQL (DuckDB): 18 staging tables, 12 analysis marts. The repo contains every query.</li>
+      <li>Search interest is a demand proxy, not sell-out. Promo depth comes from a Polish retail panel, used as a WE behaviour proxy and labelled as such.</li>
+      <li>Pricing analyses start 2005 (RRP coverage is sparse earlier). Building sets only: no gear, books or merchandise.</li>
+    </ul>
+  </div>
+</section>
+
+<footer class="footer">
+  <span>Sources: Rebrickable · Brickset · Google Trends · ONS · ECB · CC-BY price panel (DOI 10.34808/s25h-sx91)</span>
+  <span>Built brick by brick with SQL <span class="fbrick" id="egg" title="Every big thing is small bricks, well placed."></span></span>
+  <span>Independent analysis. Not affiliated with or endorsed by the LEGO Group.</span>
+</footer>
+
+<script>
+const TT = document.getElementById('tt');
+const fmt = new Intl.NumberFormat('en-GB');
+const S = getComputedStyle(document.documentElement);
+const C = {s1:'#0055BF', s2:'#C4281C', s3:'#A98600', s4:'#237841', ink:'#1A1A18', ink2:'#6B6B64', ink3:'#9B9B93', grid:'#EEE9DD'};
+
+function el(tag, attrs = {}, parent) {
+  const e = document.createElementNS('http://www.w3.org/2000/svg', tag);
+  for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+  if (parent) parent.appendChild(e);
+  return e;
+}
+function showTT(evt, html) {
+  TT.innerHTML = html;
+  TT.style.display = 'block';
+  const w = TT.offsetWidth, h = TT.offsetHeight;
+  let x = evt.clientX + 14, y = evt.clientY - h - 10;
+  if (x + w > innerWidth - 8) x = evt.clientX - w - 14;
+  if (y < 8) y = evt.clientY + 14;
+  TT.style.left = x + 'px'; TT.style.top = y + 'px';
+}
+function hideTT(){ TT.style.display = 'none'; }
+function ttRow(color, val, label){
+  const r = document.createElement('div'); r.className = 'tt-row';
+  const k = document.createElement('span'); k.className = 'tt-key'; k.style.background = color;
+  const b = document.createElement('b'); b.textContent = val;
+  r.append(k, b, document.createTextNode(' ' + label));
+  return r.outerHTML;
+}
+
+/* ---------- generic line chart with crosshair tooltip ---------- */
+function lineChart(mount, opts) {
+  const {series, w = 720, h = 260, pad = {l:44, r:76, t:14, b:26}, yFmt = v=>v, xFmt = v=>v, yMax:yMaxOpt, annotations = []} = opts;
+  const svg = el('svg', {viewBox:`0 0 ${w} ${h}`, style:'width:100%;display:block'});
+  mount.appendChild(svg);
+  const xs = series[0].points.map(p => p.x);
+  const xMin = Math.min(...series.flatMap(s => s.points.map(p => p.x)));
+  const xMax = Math.max(...series.flatMap(s => s.points.map(p => p.x)));
+  const yMax = yMaxOpt ?? Math.max(...series.flatMap(s => s.points.map(p => p.y))) * 1.08;
+  const X = x => pad.l + (x - xMin) / (xMax - xMin) * (w - pad.l - pad.r);
+  const Y = y => h - pad.b - (y / yMax) * (h - pad.t - pad.b);
+  // grid + y ticks (4 clean steps)
+  for (let i = 0; i <= 4; i++) {
+    const v = yMax / 4 * i;
+    el('line', {x1:pad.l, y1:Y(v), x2:w-pad.r, y2:Y(v), stroke:C.grid, 'stroke-width':1}, svg);
+    if (i > 0) el('text', {x:pad.l-6, y:Y(v)+4, 'font-size':10.5, fill:C.ink3, 'text-anchor':'end'}, svg).textContent = yFmt(v);
+  }
+  // x ticks: 5 spread
+  for (let i = 0; i <= 4; i++) {
+    const v = xMin + (xMax - xMin) / 4 * i;
+    el('text', {x:X(v), y:h-8, 'font-size':10.5, fill:C.ink2, 'text-anchor':'middle'}, svg).textContent = xFmt(v);
+  }
+  // series paths
+  series.forEach(s => {
+    const d = s.points.map((p,i) => `${i?'L':'M'}${X(p.x).toFixed(1)},${Y(p.y).toFixed(1)}`).join('');
+    const path = el('path', {d, fill:'none', stroke:s.color, 'stroke-width':2, 'stroke-linecap':'round', 'stroke-linejoin':'round'}, svg);
+    const len = path.getTotalLength();
+    path.style.strokeDasharray = len; path.style.strokeDashoffset = len;
+    path.dataset.len = len;
+    // end label
+    const last = s.points[s.points.length-1];
+    el('text', {x:X(last.x)+8, y:Y(last.y)+4, 'font-size':12, 'font-weight':700, fill:C.ink}, svg).textContent = s.name;
+  });
+  annotations.forEach(a => {
+    el('line', {x1:X(a.x), y1:pad.t, x2:X(a.x), y2:h-pad.b, stroke:C.ink3, 'stroke-width':1, 'stroke-dasharray':'0'}, svg).style.opacity=.5;
+    el('text', {x:X(a.x)+5, y:pad.t+10, 'font-size':10.5, 'font-weight':700, fill:C.ink2}, svg).textContent = a.label;
+  });
+  // crosshair layer
+  const cross = el('line', {y1:pad.t, y2:h-pad.b, stroke:C.ink, 'stroke-width':1, opacity:0}, svg);
+  const dots = series.map(s => el('circle', {r:4.5, fill:s.color, stroke:'#fff', 'stroke-width':2, opacity:0}, svg));
+  const hit = el('rect', {x:pad.l, y:pad.t, width:w-pad.l-pad.r, height:h-pad.t-pad.b, fill:'transparent'}, svg);
+  hit.addEventListener('pointermove', evt => {
+    const r = svg.getBoundingClientRect();
+    const mx = (evt.clientX - r.left) / r.width * w;
+    const xv = xMin + (mx - pad.l) / (w - pad.l - pad.r) * (xMax - xMin);
+    let best = 0, bd = Infinity;
+    series[0].points.forEach((p,i) => { const d = Math.abs(p.x - xv); if (d < bd) { bd = d; best = i; } });
+    cross.setAttribute('x1', X(series[0].points[best].x)); cross.setAttribute('x2', X(series[0].points[best].x));
+    cross.setAttribute('opacity', .35);
+    let rows = '';
+    series.forEach((s,si) => {
+      const p = s.points[best];
+      dots[si].setAttribute('cx', X(p.x)); dots[si].setAttribute('cy', Y(p.y)); dots[si].setAttribute('opacity', 1);
+      rows += ttRow(s.color, yFmt(p.y), s.name);
+    });
+    showTT(evt, `<div class="tt-h">${xFmt(series[0].points[best].x)}</div>` + rows);
+  });
+  hit.addEventListener('pointerleave', () => { cross.setAttribute('opacity',0); dots.forEach(d=>d.setAttribute('opacity',0)); hideTT(); });
+  return svg;
+}
+
+/* ---------- column chart (vertical bars, build animation) ---------- */
+function columnChart(mount, opts) {
+  const {data, w = 480, h = 240, pad = {l:40, r:12, t:26, b:26}, color = () => C.s1,
+         yFmt = v=>v, xFmt = v=>v, labels = [], yMax:yMaxOpt} = opts;
+  const svg = el('svg', {viewBox:`0 0 ${w} ${h}`, style:'width:100%;display:block', class:'bars'});
+  mount.appendChild(svg);
+  const yMax = yMaxOpt ?? Math.max(...data.map(d => d.value)) * 1.15;
+  const band = (w - pad.l - pad.r) / data.length;
+  const bw = Math.min(24, band * .62);
+  const Y = v => h - pad.b - v / yMax * (h - pad.t - pad.b);
+  for (let i = 0; i <= 3; i++) {
+    const v = yMax / 3 * i;
+    el('line', {x1:pad.l, y1:Y(v), x2:w-pad.r, y2:Y(v), stroke:C.grid, 'stroke-width':1}, svg);
+    if (i) el('text', {x:pad.l-6, y:Y(v)+4, 'font-size':10.5, fill:C.ink3, 'text-anchor':'end'}, svg).textContent = yFmt(v);
+  }
+  data.forEach((d, i) => {
+    const x = pad.l + band * i + (band - bw) / 2;
+    const bar = el('rect', {x, y:Y(d.value), width:bw, height:(h-pad.b)-Y(d.value), fill:color(d,i), class:'bar', rx:0}, svg);
+    bar.style.animationDelay = (i * 60) + 'ms';
+    el('text', {x:x+bw/2, y:h-9, 'font-size':10.5, fill:C.ink2, 'text-anchor':'middle'}, svg).textContent = xFmt(d.label, i);
+    const hit = el('rect', {x:pad.l+band*i, y:pad.t, width:band, height:h-pad.t-pad.b, fill:'transparent'}, svg);
+    hit.addEventListener('pointermove', evt => { bar.setAttribute('opacity', .8);
+      showTT(evt, `<div class="tt-h">${d.label}</div>` + ttRow(color(d,i), yFmt(d.value), d.tip ?? '')); });
+    hit.addEventListener('pointerleave', () => { bar.setAttribute('opacity', 1); hideTT(); });
+  });
+  labels.forEach(a => el('text', {x:pad.l + band*a.i + band/2, y:Y(a.v)-7, 'font-size':11.5, 'font-weight':700, fill:C.ink, 'text-anchor':'middle'}, svg).textContent = a.text);
+  return svg;
+}
+
+/* ---------- horizontal bar list ---------- */
+function hbarChart(mount, opts) {
+  const {data, w = 480, rowH = 30, pad = {l:130, r:56}, color = () => C.s1, vFmt = v=>v, max:maxOpt} = opts;
+  const h = data.length * rowH + 8;
+  const svg = el('svg', {viewBox:`0 0 ${w} ${h}`, style:'width:100%;display:block'});
+  mount.appendChild(svg);
+  const max = maxOpt ?? Math.max(...data.map(d => d.value)) * 1.05;
+  data.forEach((d, i) => {
+    const y = i * rowH + 6, bh = Math.min(18, rowH - 10);
+    const name = el('text', {x:pad.l-8, y:y+bh/2+4, 'font-size':12.5, 'font-weight':d.hl?800:600, fill:d.hl?C.ink:C.ink2, 'text-anchor':'end'}, svg);
+    name.textContent = d.label;
+    el('rect', {x:pad.l, y, width:Math.max(3,(w-pad.l-pad.r)*d.value/max), height:bh, rx:3, fill:color(d,i)}, svg);
+    el('text', {x:pad.l+(w-pad.l-pad.r)*d.value/max+7, y:y+bh/2+4, 'font-size':12, 'font-weight':700, fill:C.ink}, svg).textContent = vFmt(d.value);
+    const hit = el('rect', {x:0, y:y-2, width:w, height:rowH, fill:'transparent'}, svg);
+    hit.addEventListener('pointermove', evt => showTT(evt, `<div class="tt-h">${d.label}</div>` + ttRow(color(d,i), vFmt(d.value), d.tip ?? '')));
+    hit.addEventListener('pointerleave', hideTT);
+  });
+  return svg;
+}
+
+/* ---------- reveal on scroll (draw lines, build bars, pop studs) ---------- */
+const obs = new IntersectionObserver(entries => entries.forEach(e => {
+  if (!e.isIntersecting) return;
+  e.target.classList.add('reveal');
+  e.target.querySelectorAll('path[data-len]').forEach((p,i) => {
+    p.style.transition = `stroke-dashoffset 900ms ${i*150}ms ease-out`;
+    requestAnimationFrame(() => p.style.strokeDashoffset = 0);
+  });
+  obs.unobserve(e.target);
+}), {threshold:.35});
+
+/* ---------- build the page ---------- */
+const MARKET_NAMES = {GB:'United Kingdom', DE:'Germany', FR:'France', NL:'Netherlands', ES:'Spain', IT:'Italy'};
+const THEME_NAMES = {star_wars:'Star Wars', technic:'Technic', harry_potter:'Harry Potter', botanicals:'Botanicals', f1:'Formula 1'};
+
+async function init(){
+  const D = window.DATA ?? await (await fetch('data.json')).json();
+
+  /* 01 - small multiples */
+  const smWrap = document.getElementById('demand-sm');
+  const momo = Object.fromEntries(D.demand_momentum.map(m => [m.market, m]));
+  const order = ['FR','IT','ES','GB','NL','DE'];
+  order.forEach(mkt => {
+    const pts = D.demand_weekly.filter(d => d.market === mkt)
+      .map(d => ({x:new Date(d.week).getTime(), y:d.interest}));
+    const peak = Math.max(...pts.map(p => p.y));
+    const div = document.createElement('div'); div.className = 'sm';
+    const head = document.createElement('div'); head.className = 'sm-name';
+    head.innerHTML = `<span>${MARKET_NAMES[mkt]}</span><span class="sm-yoy up">▲ +${momo[mkt].yoy}%</span>`;
+    div.appendChild(head); smWrap.appendChild(div);
+    lineChart(div, {
+      series: [{name:'', color:C.s1, points: pts.map(p => ({x:p.x, y:p.y/peak*100}))}],
+      w: 300, h: 120, pad:{l:6,r:8,t:8,b:16}, yMax: 105,
+      yFmt: v => '', xFmt: v => new Date(v).getFullYear(),
+    });
+  });
+
+  /* 02 - theme scatter with market chips */
+  const chipWrap = document.getElementById('market-chips');
+  const scatterMount = document.getElementById('theme-scatter');
+  let activeMkt = 'FR';
+  function drawScatter(){
+    scatterMount.innerHTML = '';
+    const rows = D.theme_scatter.filter(d => d.market === activeMkt);
+    const w = 720, h = 300, pad = {l:52, r:30, t:18, b:40};
+    const svg = el('svg', {viewBox:`0 0 ${w} ${h}`, style:'width:100%;display:block'});
+    scatterMount.appendChild(svg);
+    const xMax = Math.max(...rows.map(r => r.volume)) * 1.15 + 1;
+    const yCap = 100;
+    const X = x => pad.l + x / xMax * (w - pad.l - pad.r);
+    const Y = y => h - pad.b - (Math.min(y, yCap) + 25) / (yCap + 25) * (h - pad.t - pad.b);
+    for (const g of [-25, 0, 25, 50, 75, 100]) {
+      el('line', {x1:pad.l, y1:Y(g), x2:w-pad.r, y2:Y(g), stroke: g===0 ? C.ink3 : C.grid, 'stroke-width': g===0 ? 1.4 : 1}, svg);
+      el('text', {x:pad.l-7, y:Y(g)+4, 'font-size':10.5, fill:C.ink3, 'text-anchor':'end'}, svg).textContent = g + '%';
+    }
+    el('text', {x:(pad.l+w-pad.r)/2, y:h-8, 'font-size':11, fill:C.ink2, 'text-anchor':'middle'}, svg).textContent = 'Search volume (avg index, last 52 weeks) →';
+    rows.forEach(r => {
+      const capped = r.yoy > yCap;
+      const cx = X(r.volume), cy = Y(r.yoy);
+      const isF1 = r.term === 'f1';
+      el('circle', {cx, cy, r:9, fill: isF1 ? C.s2 : C.s1, stroke:'#fff', 'stroke-width':2}, svg);
+      const lbl = el('text', {x:cx+13, y:cy+4, 'font-size':12.5, 'font-weight':700, fill:C.ink}, svg);
+      lbl.textContent = THEME_NAMES[r.term] + (capped ? ` (+${fmt.format(r.yoy)}% ↑)` : '');
+      if (isF1) el('text', {x:cx+13, y:cy+18, 'font-size':10.5, 'font-weight':800, fill:C.s2, 'letter-spacing':'.05em'}, svg).textContent = '★ ONE TO WATCH';
+      const hit = el('circle', {cx, cy, r:22, fill:'transparent'}, svg);
+      hit.addEventListener('pointermove', evt => showTT(evt,
+        `<div class="tt-h">${THEME_NAMES[r.term]} · ${MARKET_NAMES[activeMkt]}</div>` +
+        ttRow(isF1?C.s2:C.s1, r.volume, 'volume (index pts)') + ttRow(isF1?C.s2:C.s1, (r.yoy>0?'+':'') + fmt.format(r.yoy) + '%', 'growth YoY')));
+      hit.addEventListener('pointerleave', hideTT);
+    });
+  }
+  Object.keys(MARKET_NAMES).forEach(mkt => {
+    const b = document.createElement('button');
+    b.className = 'chip' + (mkt === activeMkt ? ' on' : '');
+    b.textContent = mkt;
+    b.addEventListener('click', () => {
+      activeMkt = mkt;
+      chipWrap.querySelectorAll('.chip').forEach(c => c.classList.toggle('on', c.textContent === mkt));
+      drawScatter();
+    });
+    chipWrap.appendChild(b);
+  });
+  drawScatter();
+
+  /* 03 - adult pivot lines */
+  lineChart(document.getElementById('adult-chart'), {
+    series: [
+      {name:'Value', color:C.s1, points: D.adult_shift.filter(d=>d.value_share!=null).map(d => ({x:d.year, y:d.value_share}))},
+      {name:'SKUs',  color:C.s3, points: D.adult_shift.filter(d=>d.value_share!=null).map(d => ({x:d.year, y:d.sku_share}))},
+    ],
+    yFmt: v => Math.round(v) + '%', xFmt: v => Math.round(v), yMax: 45,
+    annotations: [{x:2020, label:'COVID · adult hobby surge'}],
+  });
+
+  /* 04 - ppp real vs nominal */
+  lineChart(document.getElementById('ppp-chart'), {
+    series: [
+      {name:'Real', color:C.s1, points: D.ppp.map(d => ({x:d.year, y:d.real_p}))},
+      {name:'Nominal', color:C.s3, points: D.ppp.map(d => ({x:d.year, y:d.nominal_p}))},
+    ],
+    yFmt: v => v.toFixed(0) + 'p', xFmt: v => Math.round(v), yMax: 22,
+  });
+
+  /* 01b - market map: intensity vs growth */
+  (function(){
+    const intensity = Object.fromEntries(D.countries.map(c => [c.code, c.intensity]));
+    const rows = D.demand_momentum.map(m => ({mkt:m.market, x:intensity[m.market] ?? 0, y:m.yoy}));
+    const w = 460, h = 280, pad = {l:46, r:20, t:16, b:40};
+    const svg = el('svg', {viewBox:`0 0 ${w} ${h}`, style:'width:100%;display:block'});
+    document.getElementById('market-map').appendChild(svg);
+    const X = x => pad.l + x / 85 * (w - pad.l - pad.r);
+    const Y = y => h - pad.b - y / 42 * (h - pad.t - pad.b);
+    for (const g of [0, 10, 20, 30, 40]) {
+      el('line', {x1:pad.l, y1:Y(g), x2:w-pad.r, y2:Y(g), stroke:g===0?C.ink3:C.grid, 'stroke-width':g===0?1.4:1}, svg);
+      el('text', {x:pad.l-7, y:Y(g)+4, 'font-size':10.5, fill:C.ink3, 'text-anchor':'end'}, svg).textContent = '+' + g + '%';
+    }
+    el('text', {x:(pad.l+w-pad.r)/2, y:h-8, 'font-size':11, fill:C.ink2, 'text-anchor':'middle'}, svg).textContent = 'Search intensity (world-comparable) →';
+    rows.forEach(r => {
+      const isFR = r.mkt === 'FR';
+      el('circle', {cx:X(r.x), cy:Y(r.y), r:9, fill:isFR?C.s2:C.s1, stroke:'#fff', 'stroke-width':2}, svg);
+      el('text', {x:X(r.x)+12, y:Y(r.y)+4, 'font-size':12.5, 'font-weight':700, fill:C.ink}, svg).textContent = r.mkt;
+      if (isFR) el('text', {x:X(r.x)+12, y:Y(r.y)+18, 'font-size':10.5, 'font-weight':800, fill:C.s2, 'letter-spacing':'.05em'}, svg).textContent = 'HEADROOM';
+      const hit = el('circle', {cx:X(r.x), cy:Y(r.y), r:22, fill:'transparent'}, svg);
+      hit.addEventListener('pointermove', evt => showTT(evt, `<div class="tt-h">${MARKET_NAMES[r.mkt]}</div>` +
+        ttRow(isFR?C.s2:C.s1, r.x, 'search intensity (world index)') + ttRow(isFR?C.s2:C.s1, '+' + r.y + '%', 'growth YoY')));
+      hit.addEventListener('pointerleave', hideTT);
+    });
+  })();
+
+  /* 01c - world country league */
+  hbarChart(document.getElementById('country-league'), {
+    data: D.countries.filter(c => c.code !== 'SH').slice(0, 14).map(c => ({
+      label: (c.rk <= 12 ? c.rk + '. ' : '#' + c.rk + ' ') + c.country, value: c.intensity,
+      hl: ['GB','DE','FR','NL','ES','IT'].includes(c.code),
+      tip: 'search intensity',
+    })),
+    color: d => d.hl ? C.s1 : C.grid.replace('#EEE9DD','#D8D2C4'), vFmt: v => v, rowH: 27, pad:{l:150, r:44},
+  });
+
+  /* 05 - promo calendar + licensed */
+  const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  columnChart(document.getElementById('promo-cal'), {
+    data: D.promo_calendar.map(d => ({label:MONTHS[d.cal_month-1], value:d.discount, tip:'avg discount'})),
+    yFmt: v => v.toFixed(0) + '%', yMax: 27,
+    labels: [{i:8, v:D.promo_calendar[8].discount, text:'deepest'}, {i:11, v:D.promo_calendar[11].discount, text:'holds'}],
+  });
+  hbarChart(document.getElementById('promo-lic'), {
+    data: D.promo_licensed.sort((a,b)=>b.discount-a.discount).map(d => ({label:d.grp, value:d.discount, hl:d.grp==='Licensed', tip:'avg discount depth'})),
+    color: d => d.hl ? C.s2 : C.s1, vFmt: v => v.toFixed(1) + '%', rowH: 46, pad:{l:110, r:60}, max: 27,
+  });
+
+  /* 06 - complexity */
+  lineChart(document.getElementById('colors-chart'), {
+    series: [{name:'', color:C.s1, points: D.complexity.map(d => ({x:d.year, y:d.unique_colors}))}],
+    w: 460, h: 240, pad:{l:38,r:22,t:16,b:26},
+    yFmt: v => Math.round(v), xFmt: v => Math.round(v), yMax: 125,
+    annotations: [{x:2004, label:'2004 crisis: 113'}],
+  });
+  lineChart(document.getElementById('elements-chart'), {
+    series: [{name:'', color:C.s2, points: D.complexity.map(d => ({x:d.year, y:d.unique_elements}))}],
+    w: 460, h: 240, pad:{l:46,r:22,t:16,b:26},
+    yFmt: v => (v/1000).toFixed(0) + 'K', xFmt: v => Math.round(v), yMax: 16000,
+    annotations: [{x:2004, label:'crisis peak 6.8K'}],
+  });
+
+  /* 07 - aftermarket + engagement */
+  hbarChart(document.getElementById('aftermarket-chart'), {
+    data: D.aftermarket.slice(0, 7).map(d => ({label:d.theme_group, value:d.med_premium, hl:d.theme_group==='Licensed', tip:`median premium · ${d.n} sets`})),
+    color: d => d.hl ? C.s2 : C.s1, vFmt: v => v.toFixed(2) + '×', rowH: 30, pad:{l:130, r:56},
+  });
+  hbarChart(document.getElementById('engagement-chart'), {
+    data: D.engagement.map(d => ({label:d.theme, value:d.want_own, tip:`${d.n_sets} sets in panel`})),
+    vFmt: v => v.toFixed(2), rowH: 30, pad:{l:130, r:50},
+  });
+
+  /* EXPLORER - canvas scatter, log-log */
+  (function(){
+    const canvas = document.getElementById('explorer-canvas');
+    const readout = document.getElementById('explorer-readout');
+    const chipsWrap = document.getElementById('explorer-chips');
+    const search = document.getElementById('explorer-search');
+    const all = D.explorer;
+    const themeCounts = {};
+    all.forEach(s => themeCounts[s.theme] = (themeCounts[s.theme]||0)+1);
+    const topThemes = Object.entries(themeCounts).sort((a,b)=>b[1]-a[1]).slice(0,7).map(e=>e[0]);
+    let themeFilter = 'All themes', q = '';
+    ['All themes', ...topThemes].forEach(t => {
+      const b = document.createElement('button');
+      b.className = 'chip' + (t===themeFilter?' on':'');
+      b.textContent = t;
+      b.addEventListener('click', () => { themeFilter = t;
+        chipsWrap.querySelectorAll('.chip').forEach(c=>c.classList.toggle('on', c.textContent===t)); draw(); });
+      chipsWrap.appendChild(b);
+    });
+    search.addEventListener('input', () => { q = search.value.trim().toLowerCase(); draw(); });
+    const PW = 1100, PH = 460, pad = {l:56, r:20, t:14, b:36};
+    const lx = v => Math.log10(v), X = v => pad.l + (lx(v)-lx(8))/(lx(12000)-lx(8))*(PW-pad.l-pad.r);
+    const Y = v => PH-pad.b - (lx(v)-lx(1.5))/(lx(900)-lx(1.5))*(PH-pad.t-pad.b);
+    let shown = [];
+    function draw(){
+      const dpr = devicePixelRatio || 1;
+      canvas.width = PW*dpr; canvas.height = PH*dpr;
+      canvas.style.aspectRatio = `${PW}/${PH}`;
+      const ctx = canvas.getContext('2d');
+      ctx.scale(dpr, dpr); ctx.clearRect(0,0,PW,PH);
+      ctx.font = '11px Inter'; ctx.fillStyle = C.ink3;
+      // grid
+      [10,50,100,500,1000,5000].forEach(p => { ctx.strokeStyle=C.grid; ctx.beginPath(); ctx.moveTo(X(p),pad.t); ctx.lineTo(X(p),PH-pad.b); ctx.stroke();
+        ctx.textAlign='center'; ctx.fillText(fmt.format(p), X(p), PH-pad.b+16); });
+      [5,10,25,50,100,250,500].forEach(p => { ctx.strokeStyle=C.grid; ctx.beginPath(); ctx.moveTo(pad.l,Y(p)); ctx.lineTo(PW-pad.r,Y(p)); ctx.stroke();
+        ctx.textAlign='right'; ctx.fillText('£'+fmt.format(p), pad.l-7, Y(p)+4); });
+      ctx.fillText('pieces →', PW-40, PH-pad.b+16);
+      // constant-PPP diagonals
+      [[0.05,'5p/pc'],[0.10,'10p/pc'],[0.25,'25p/pc']].forEach(([ppp,lab]) => {
+        ctx.strokeStyle = '#D8D2C4'; ctx.setLineDash([5,4]); ctx.beginPath();
+        let started = false;
+        for (let pc = 8; pc <= 12000; pc *= 1.3) { const pr = pc*ppp; if (pr<1.5||pr>900) continue;
+          const x=X(pc), y=Y(pr); started ? ctx.lineTo(x,y) : ctx.moveTo(x,y); started = true; }
+        ctx.stroke(); ctx.setLineDash([]);
+        const pcl = 700/ppp > 12000 ? 9000 : 700/ppp;
+        ctx.fillStyle = C.ink3; ctx.textAlign='left'; ctx.save();
+        ctx.fillText(lab, X(Math.min(9000, 780/ppp))-30, Y(Math.min(9000,780/ppp)*ppp)-6); ctx.restore();
+      });
+      // dots
+      shown = all.filter(s => (themeFilter==='All themes' || s.theme===themeFilter) && (!q || s.name.toLowerCase().includes(q)));
+      const dim = q || themeFilter!=='All themes';
+      if (dim) { ctx.globalAlpha = .12; ctx.fillStyle = '#B9B4A6';
+        all.forEach(s => { ctx.beginPath(); ctx.arc(X(Math.max(8,s.pieces)), Y(Math.max(1.5,s.uk_rrp)), 2.4, 0, 7); ctx.fill(); }); }
+      ctx.globalAlpha = dim ? .95 : .55;
+      shown.forEach(s => { ctx.fillStyle = s.adult ? C.s2 : C.s1; ctx.beginPath();
+        ctx.arc(X(Math.max(8,s.pieces)), Y(Math.max(1.5,s.uk_rrp)), dim?3.4:2.6, 0, 7); ctx.fill(); });
+      ctx.globalAlpha = 1;
+      const med = shown.length ? (arr => { const v = arr.map(s=>s.uk_rrp/s.pieces*100).sort((a,b)=>a-b); return v[v.length>>1]; })(shown) : 0;
+      readout.textContent = `${fmt.format(shown.length)} sets · median ${med.toFixed(1)}p per piece`;
+    }
+    canvas.addEventListener('pointermove', evt => {
+      const r = canvas.getBoundingClientRect();
+      const mx = (evt.clientX-r.left)/r.width*PW, my = (evt.clientY-r.top)/r.height*PH;
+      let best = null, bd = 20*20;
+      shown.forEach(s => { const dx = X(Math.max(8,s.pieces))-mx, dy = Y(Math.max(1.5,s.uk_rrp))-my, d = dx*dx+dy*dy;
+        if (d < bd) { bd = d; best = s; } });
+      if (best) showTT(evt, `<div class="tt-h">${best.name.replace(/</g,'&lt;')} · ${best.year}</div>` +
+        ttRow(best.adult?C.s2:C.s1, '£'+best.uk_rrp, best.theme) +
+        ttRow(best.adult?C.s2:C.s1, fmt.format(best.pieces)+' pcs', (best.uk_rrp/best.pieces*100).toFixed(1)+'p per piece'));
+      else hideTT();
+    });
+    canvas.addEventListener('pointerleave', hideTT);
+    draw();
+  })();
+
+  /* reveal triggers */
+  document.querySelectorAll('.chart-card, .sowhat, .sec-head').forEach(n => obs.observe(n));
+
+  /* easter egg */
+  document.getElementById('egg').addEventListener('click', () => {
+    alert('Every big thing is small bricks, well placed.\n\nYou found the hidden brick. Nice attention to detail. This report approves.');
+  });
+}
+init();
+</script>
+</body>
+</html>
